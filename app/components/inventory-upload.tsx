@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
+import InventorySummary from "@/app/components/inventory-summary";
 import {
   isNumericColumn,
   normalizeInventoryTable,
@@ -20,6 +21,7 @@ export default function InventoryUpload({
   const [table, setTable] = useState<CsvTable>(initialTable);
   const [fileName, setFileName] = useState(initialFileName);
   const [isSample, setIsSample] = useState(true);
+  const [showSummary, setShowSummary] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isReading, setIsReading] = useState(false);
@@ -54,6 +56,7 @@ export default function InventoryUpload({
       setTable(normalizeInventoryTable(parsed));
       setFileName(file.name);
       setIsSample(false);
+      setShowSummary(false);
     } catch {
       setError("We couldn't read that file. Please try again.");
     } finally {
@@ -89,6 +92,7 @@ export default function InventoryUpload({
     setTable(initialTable);
     setFileName(initialFileName);
     setIsSample(true);
+    setShowSummary(false);
     setError(null);
   }
 
@@ -252,6 +256,12 @@ export default function InventoryUpload({
           </div>
         )}
       </div>
+
+      <InventorySummary
+        table={table}
+        generated={showSummary}
+        onGenerate={() => setShowSummary(true)}
+      />
     </section>
   );
 }

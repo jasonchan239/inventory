@@ -96,6 +96,96 @@ export function parseCsv(input: string): CsvTable {
   return { headers, rows: dataRecords };
 }
 
+export type InventorySummaryRow = {
+  name: string;
+  sold: number;
+  profit: number;
+  unsold: number;
+  unsoldCost: number;
+};
+
+export type InventorySummary = {
+  rows: InventorySummaryRow[];
+  totals: {
+    sold: number;
+    profit: number;
+    unsold: number;
+    unsoldCost: number;
+  };
+};
+
+function findColumn(headers: string[], name: string): number {
+  return headers.findIndex(
+    (header) => header.trim().toLowerCase() === name.toLowerCase(),
+  );
+}
+
+function parseNumericCell(value: string | undefined): number {
+  if (!value) {
+    return 0;
+  }
+
+  const cleaned = value.replace(/[$,\s]/g, "");
+  const parsed = Number(cleaned);
+
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+/**
+ * Builds the profit and unsold-inventory summary for an inventory CSV.
+ *
+ * Profit = (Price - Cost) * Sold
+ * Unsold = Quantity - Sold
+ * Unsold cost = Cost * Unsold
+ *
+ * Returns null when the table is missing one of the required columns.
+ */
+export function buildInventorySummary(
+  table: CsvTable,
+): InventorySummary | null {
+  const nameIndex = findColumn(table.headers, "Name");
+  const quantityIndex = findColumn(table.headers, "Quantity");
+  const costIndex = findColumn(table.headers, "Cost");
+  const priceIndex = findColumn(table.headers, "Price");
+  const soldIndex = findColumn(table.headers, "Sold");
+
+  if (
+    [nameIndex, quantityIndex, costIndex, priceIndex, soldIndex].some(
+      (index) => index === -1,
+    )
+  ) {
+    return null;
+  }
+
+  const rows = table.rows.map((row) => {
+    const name = (row[nameIndex] ?? "").trim();
+    const quantity = parseNumericCell(row[quantityIndex]);
+    const cost = parseNumericCell(row[costIndex]);
+    const price = parseNumericCell(row[priceIndex]);
+    const sold = parseNumericCell(row[soldIndex]);
+
+    return {
+      name,
+      sold,
+      profit: (price - cost) * sold,
+      unsold: quantity - sold,
+      unsoldCost: cost * (quantity - sold),
+    };
+  });
+
+  const totals = rows.reduce(
+    (accumulator, row) => ({
+      sold: accumulator.sold + row.sold,
+      profit: accumulator.profit + row.profit,
+      unsold: accumulator.unsold + row.unsold,
+      unsoldCost: accumulator.unsoldCost + row.unsoldCost,
+    }),
+    { sold: 0, profit: 0, unsold: 0, unsoldCost: 0 },
+  );
+
+  return { rows, totals };
+}
+
 /**
  * When a CSV includes any of the inventory headers, align it to the canonical
  * inventory.csv column order so every uploaded file renders the same table.
