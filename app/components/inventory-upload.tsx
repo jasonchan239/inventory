@@ -196,7 +196,7 @@ export default function InventoryUpload({
                       key={`${header}-${index}`}
                       scope="col"
                       className={`whitespace-nowrap px-2 py-3 font-semibold text-zinc-700 sm:px-4 dark:text-zinc-200 ${
-                        isNumericColumn(header) ? "text-right" : ""
+                        isNumericColumn(header) ? "text-left" : ""
                       }`}
                     >
                       {header}
@@ -218,7 +218,7 @@ export default function InventoryUpload({
                           key={columnIndex}
                           className={`px-2 py-3 sm:px-4 ${
                             isNumericColumn(header)
-                              ? "text-right tabular-nums"
+                              ? "text-left tabular-nums"
                               : ""
                           } ${
                             columnIndex === 0
